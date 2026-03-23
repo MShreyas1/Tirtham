@@ -4,10 +4,12 @@ import { PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../constants/theme';
+import { AuthProvider } from '../context/AuthContext';
 
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
+      <AuthProvider>
       <PaperProvider theme={theme}>
         <StatusBar style="light" />
         <Stack
@@ -28,6 +30,7 @@ export default function RootLayout() {
           />
         </Stack>
       </PaperProvider>
+      </AuthProvider>
     </SafeAreaProvider>
   );
 }

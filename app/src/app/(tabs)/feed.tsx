@@ -1,17 +1,30 @@
 import React from 'react';
-import { StyleSheet, View, FlatList } from 'react-native';
+import { StyleSheet, View, FlatList, ActivityIndicator } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { ReviewCard } from '../../components/ReviewCard';
 import { REVIEWS, TEMPLES } from '../../data/mockData';
+import { USE_REAL_API } from '../../constants';
+import { useFeedReviews } from '../../hooks/useReviews';
 
 export default function FeedScreen() {
   const theme = useTheme();
+  const apiResult = useFeedReviews();
 
-  const reviewsWithTemple = REVIEWS.map((review) => ({
-    ...review,
-    templeName: TEMPLES.find((t) => t.id === review.templeId)?.name ?? '',
-  })).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const reviewsWithTemple = USE_REAL_API
+    ? apiResult.reviews
+    : REVIEWS.map((review) => ({
+        ...review,
+        templeName: TEMPLES.find((t) => t.id === review.templeId)?.name ?? '',
+      })).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  if (USE_REAL_API && apiResult.loading) {
+    return (
+      <View style={[styles.container, styles.center]}>
+        <ActivityIndicator size="large" color={theme.colors.primary} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -62,6 +75,10 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F5F5F5',
+  },
+  center: {
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   header: {
     paddingHorizontal: 16,

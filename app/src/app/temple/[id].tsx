@@ -1,18 +1,30 @@
 import React from 'react';
-import { StyleSheet, View, ScrollView, Image } from 'react-native';
+import { StyleSheet, View, ScrollView, Image, ActivityIndicator } from 'react-native';
 import { Text, Button, Chip, FAB, useTheme } from 'react-native-paper';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { ReviewCard } from '../../components/ReviewCard';
 import { TEMPLES, REVIEWS } from '../../data/mockData';
+import { USE_REAL_API } from '../../constants';
+import { useTemple } from '../../hooks/useTemple';
 
 export default function TempleDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const theme = useTheme();
 
-  const temple = TEMPLES.find((t) => t.id === id);
-  const reviews = REVIEWS.filter((r) => r.templeId === id);
+  const apiResult = useTemple(USE_REAL_API ? id : undefined);
+
+  const temple = USE_REAL_API ? apiResult.temple : TEMPLES.find((t) => t.id === id);
+  const reviews = USE_REAL_API ? apiResult.reviews : REVIEWS.filter((r) => r.templeId === id);
+
+  if (USE_REAL_API && apiResult.loading) {
+    return (
+      <View style={styles.notFound}>
+        <ActivityIndicator size="large" color={theme.colors.primary} />
+      </View>
+    );
+  }
 
   if (!temple) {
     return (

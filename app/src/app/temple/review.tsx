@@ -10,6 +10,9 @@ import {
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { RatingInput } from '../../components/RatingInput';
 import { CrowdLevel } from '../../types';
+import { USE_REAL_API } from '../../constants';
+import { useAuth } from '../../context/AuthContext';
+import { postReview } from '../../api/reviews';
 
 export default function WriteReviewScreen() {
   const { templeId, templeName } = useLocalSearchParams<{
@@ -18,6 +21,7 @@ export default function WriteReviewScreen() {
   }>();
   const router = useRouter();
   const theme = useTheme();
+  const { token } = useAuth();
 
   const [rating, setRating] = useState(0);
   const [title, setTitle] = useState('');
@@ -40,7 +44,30 @@ export default function WriteReviewScreen() {
       return;
     }
 
-    // TODO: Submit to backend
+    if (USE_REAL_API && token && templeId) {
+      postReview(
+        templeId,
+        {
+          rating,
+          title: title.trim(),
+          body: body.trim(),
+          crowdLevel,
+          cleanliness: cleanliness || 3,
+          accessibility: accessibility || 3,
+        },
+        token,
+      )
+        .then(() => {
+          Alert.alert('Thank you!', 'Your review has been submitted.', [
+            { text: 'OK', onPress: () => router.back() },
+          ]);
+        })
+        .catch((err) => {
+          Alert.alert('Error', err.message ?? 'Failed to submit review');
+        });
+      return;
+    }
+
     Alert.alert('Thank you!', 'Your review has been submitted.', [
       { text: 'OK', onPress: () => router.back() },
     ]);

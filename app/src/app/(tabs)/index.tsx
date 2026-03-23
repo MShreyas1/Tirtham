@@ -1,23 +1,29 @@
 import React, { useState } from 'react';
-import { StyleSheet, View, FlatList } from 'react-native';
+import { StyleSheet, View, FlatList, ActivityIndicator } from 'react-native';
 import { Searchbar, Text, useTheme } from 'react-native-paper';
 import { useRouter } from 'expo-router';
 import { TempleCard } from '../../components/TempleCard';
 import { TEMPLES } from '../../data/mockData';
 import { Temple } from '../../types';
+import { USE_REAL_API } from '../../constants';
+import { useTemples } from '../../hooks/useTemples';
 
 export default function ExploreScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const router = useRouter();
   const theme = useTheme();
 
-  const filteredTemples = TEMPLES.filter(
-    (t) =>
-      t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.city.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.state.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.deity.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const apiResult = useTemples(USE_REAL_API ? searchQuery : undefined);
+
+  const filteredTemples = USE_REAL_API
+    ? apiResult.temples
+    : TEMPLES.filter(
+        (t) =>
+          t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          t.city.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          t.state.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          t.deity.toLowerCase().includes(searchQuery.toLowerCase())
+      );
 
   const handleTemplePress = (temple: Temple) => {
     router.push(`/temple/${temple.id}`);
@@ -41,22 +47,28 @@ export default function ExploreScreen() {
         />
       </View>
 
-      <FlatList
-        data={filteredTemples}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <TempleCard temple={item} onPress={handleTemplePress} />
-        )}
-        contentContainerStyle={styles.list}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <Text variant="bodyLarge" style={styles.emptyText}>
-              No temples found
-            </Text>
-          </View>
-        }
-      />
+      {USE_REAL_API && apiResult.loading ? (
+        <View style={styles.empty}>
+          <ActivityIndicator size="large" color={theme.colors.primary} />
+        </View>
+      ) : (
+        <FlatList
+          data={filteredTemples}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <TempleCard temple={item} onPress={handleTemplePress} />
+          )}
+          contentContainerStyle={styles.list}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <Text variant="bodyLarge" style={styles.emptyText}>
+                {USE_REAL_API && apiResult.error ? apiResult.error : 'No temples found'}
+              </Text>
+            </View>
+          }
+        />
+      )}
     </View>
   );
 }
